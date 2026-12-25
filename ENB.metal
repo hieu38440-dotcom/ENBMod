@@ -65,12 +65,19 @@ fragment float4 enbFinal(VOut in [[stage_in]],
     float3 n2 = src.sample(smp, in.uv + float2(0, px.y)).rgb;
     float3 n3 = src.sample(smp, in.uv - float2(0, px.y)).rgb;
     float3 diff = m - (n0 + n1 + n2 + n3) * 0.25;
-    // Bỏ qua chênh lệch nhỏ (nhiễu), chỉ làm nét cạnh thật
-    float edge = smoothstep(0.01, 0.06, abs(dot(diff, LUMA)));
     float3 lo = min(m, min(min(n0, n1), min(n2, n3)));
     float3 hi = max(m, max(max(n0, n1), max(n2, n3)));
-    // Không cho vượt quá màu xung quanh nên không nổi hạt, không viền trắng
-    float3 base = clamp(m + diff * p.sharpness * 2.0 * edge, lo - 0.03, hi + 0.03);
+    // Lọc nhiễu: so bản mờ rất nhẹ với bản mờ rộng hơn, nên hạt 1 điểm ảnh ít bị khuếch đại
+    float3 soft = float3(0), wide = float3(0);
+    for (int i = 0; i < 4; i++) {
+        float2 d = float2((i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0);
+        soft += src.sample(smp, in.uv + d * px * 0.5).rgb * 0.25;
+        wide += src.sample(smp, in.uv + d * px * 1.8).rgb * 0.25;
+    }
+    float edge = smoothstep(0.05, 0.18, dot(hi - lo, LUMA));
+    // Nét toàn ảnh (soft - wide), thêm một lớp nữa ở cạnh rõ
+    float detail = dot(soft - wide, LUMA) * 1.4 + dot(diff, LUMA) * 1.2 * edge;
+    float3 base = clamp(m + detail * p.sharpness, lo - 0.05, hi + 0.05);
     base = saturate(base);
 
     float3 c = toLinear(base) * p.exposure
