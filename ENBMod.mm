@@ -66,7 +66,7 @@ static void apply(id<MTLCommandBuffer> cb, id<MTLDrawable> drawable) {
     gFinal = makePSO(lib, @"enbFinal", t.pixelFormat);
     if (!gBright || !gBlur || !gFinal) { gOn = NO; return; }
     gCopy = makeTex(cb.device, t.pixelFormat, t.width, t.height);
-    gA = makeTex(cb.device, MTLPixelFormatRGBA16Float, MAX(t.width / 4, 1), MAX(t.height / 4, 1));
+    gA = makeTex(cb.device, MTLPixelFormatRGBA16Float, MAX(t.width / 8, 1), MAX(t.height / 8, 1));
     gB = makeTex(cb.device, MTLPixelFormatRGBA16Float, gA.width, gA.height);
   }
   id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
@@ -121,7 +121,7 @@ static void apply(id<MTLCommandBuffer> cb, id<MTLDrawable> drawable) {
   [panel addSubview:sw];
 
   NSArray *names = @[@"Phơi sáng", @"Nén sáng", @"Vùng tối", @"Tương phản", @"Bão hoà", @"Bloom", @"Độ nét", @"Tối góc"];
-  float lo[8] = {0.5f,0.4f,0,0.8f,0,0,0,0}, hi[8] = {1.4f,0.95f,0.4f,1.4f,1.5f,0.6f,1,0.6f};
+  float lo[8] = {0.5f,0.4f,0,0.8f,0,0,0,0}, hi[8] = {1.4f,0.95f,0.4f,1.4f,1.5f,0.6f,2,0.6f};
   sliders = [NSMutableArray array];
   for (int i = 0; i < 8; i++) {
     CGFloat y = 50 + i * 34;

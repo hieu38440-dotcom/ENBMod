@@ -64,7 +64,8 @@ fragment float4 enbFinal(VOut in [[stage_in]],
                      src.sample(smp, in.uv - float2(px.x, 0)).rgb +
                      src.sample(smp, in.uv + float2(0, px.y)).rgb +
                      src.sample(smp, in.uv - float2(0, px.y)).rgb) * 0.25;
-    float3 base = saturate(m + clamp((m - around) * p.sharpness, -0.06, 0.06));
+    float3 base = saturate(m + clamp((m - around) * p.sharpness * 2.0,
+                                 -0.06 - 0.08 * p.sharpness, 0.06 + 0.08 * p.sharpness));
 
     float3 c = toLinear(base) * p.exposure
              + bloom.sample(smp, in.uv).rgb * p.bloomAmount;
