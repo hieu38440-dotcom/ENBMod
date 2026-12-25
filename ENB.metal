@@ -60,12 +60,18 @@ fragment float4 enbFinal(VOut in [[stage_in]],
     float3 m = src.sample(smp, in.uv).rgb;
 
     // Làm nét có giới hạn biên độ để viền không gắt
-    float3 around = (src.sample(smp, in.uv + float2(px.x, 0)).rgb +
-                     src.sample(smp, in.uv - float2(px.x, 0)).rgb +
-                     src.sample(smp, in.uv + float2(0, px.y)).rgb +
-                     src.sample(smp, in.uv - float2(0, px.y)).rgb) * 0.25;
-    float3 base = saturate(m + clamp((m - around) * p.sharpness * 2.0,
-                                 -0.06 - 0.08 * p.sharpness, 0.06 + 0.08 * p.sharpness));
+    float3 n0 = src.sample(smp, in.uv + float2(px.x, 0)).rgb;
+    float3 n1 = src.sample(smp, in.uv - float2(px.x, 0)).rgb;
+    float3 n2 = src.sample(smp, in.uv + float2(0, px.y)).rgb;
+    float3 n3 = src.sample(smp, in.uv - float2(0, px.y)).rgb;
+    float3 diff = m - (n0 + n1 + n2 + n3) * 0.25;
+    // Bỏ qua chênh lệch nhỏ (nhiễu), chỉ làm nét cạnh thật
+    float edge = smoothstep(0.01, 0.06, abs(dot(diff, LUMA)));
+    float3 lo = min(m, min(min(n0, n1), min(n2, n3)));
+    float3 hi = max(m, max(max(n0, n1), max(n2, n3)));
+    // Không cho vượt quá màu xung quanh nên không nổi hạt, không viền trắng
+    float3 base = clamp(m + diff * p.sharpness * 2.0 * edge, lo - 0.03, hi + 0.03);
+    base = saturate(base);
 
     float3 c = toLinear(base) * p.exposure
              + bloom.sample(smp, in.uv).rgb * p.bloomAmount;
